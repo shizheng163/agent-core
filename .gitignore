@@ -1,0 +1,19 @@
+# 真密钥 / key 池（绝不入 git）
+.env
+config/*.keys.yaml
+config/user_profile.yaml
+
+# 运行时数据
+chat_sessions/
+memory_bank/
+.cache/
+logs/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.DS_Store

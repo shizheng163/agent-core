@@ -1,0 +1,5 @@
+# 可选：复制为 config/user_profile.yaml 即被注入块A（system_prefix）。
+# 自由 key-value（按 key 排序渲染，保证块A 字节稳定）。删掉文件则不注入。
+name: "示例用户"
+role: "后端工程师"
+preferences: "回答简洁、给依据、中文"

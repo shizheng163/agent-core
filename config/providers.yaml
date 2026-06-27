@@ -1,0 +1,43 @@
+# =====================================================================
+# LLM Provider 注册表（入 git）
+# =====================================================================
+# 每个 provider：协议端点 + 可对话模型列表 + 计价。
+#   - 对象名（anthropic / openai / ...）即 provider 名。
+#   - openai_base_url：OpenAI 兼容协议端点（必填）。
+#   - anthropic_base_url：Anthropic 原生协议端点；留空 "" 则能从 openai_base_url 剥 /v1
+#     推导时启用 anthropic adapter（拿完整 thinking blocks + 多轮工具调用 cache control），
+#     否则 claude 模型回落 openai 协议。
+#   - models：可对话模型 id 列表（CLI 的 /model 选择用）。
+#   - pricing：模型 id → 计价（美元 / 每 100 万 token，input/output 分开），用于估算花费；缺失则成本算 0。
+#   - adaptive_thinking_models：Opus 4.7+ 必须用 adaptive thinking 才返回思考摘要，列在这里。
+#
+# provider 由 settings.<env>.yaml::provider 选定。key 走 config/<provider>.keys.yaml。
+# 模型 id / 计价请按你账号实际可用情况调整。
+# =====================================================================
+
+usd_to_rmb: 7.1
+
+providers:
+  anthropic:
+    openai_base_url: https://api.anthropic.com/v1
+    anthropic_base_url: https://api.anthropic.com
+    models:
+      - claude-opus-4-8
+      - claude-sonnet-4-6
+      - claude-haiku-4-5
+    adaptive_thinking_models:
+      - claude-opus-4-8
+    pricing:
+      claude-opus-4-8:   { input_per_1m: 15.0, output_per_1m: 75.0 }
+      claude-sonnet-4-6: { input_per_1m: 3.0,  output_per_1m: 15.0 }
+      claude-haiku-4-5:  { input_per_1m: 1.0,  output_per_1m: 5.0 }
+
+  openai:
+    openai_base_url: https://api.openai.com/v1
+    anthropic_base_url: ""          # gpt/o 系列走 openai 方言
+    models:
+      - gpt-5.4
+      - gpt-5.4-nano
+    pricing:
+      gpt-5.4:      { input_per_1m: 2.5, output_per_1m: 10.0 }
+      gpt-5.4-nano: { input_per_1m: 0.2, output_per_1m: 1.2 }
