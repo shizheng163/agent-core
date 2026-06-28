@@ -48,7 +48,7 @@ DEFAULT_TOOL_NAMES: list[str] = [
     # 长期记忆（存/查跨会话沉淀的习惯/规律/纪律）
     "save_memory", "search_memory",
     # 通用 demo 工具
-    "read_file", "http_fetch", "calculator",
+    "read_file", "calculator",
 ]
 
 

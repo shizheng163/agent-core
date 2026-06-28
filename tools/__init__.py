@@ -12,5 +12,4 @@ from . import skills as _skills  # noqa: F401  list_skills / read_skill
 
 # demo 工具（通用示例，可删/替换为业务工具）
 from .demo import calculator as _calculator  # noqa: F401
-from .demo import http_fetch as _http_fetch  # noqa: F401
 from .demo import read_file as _read_file  # noqa: F401

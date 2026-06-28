@@ -66,5 +66,3 @@ cache:
       search_memory:  { enabled: false }
       read_file:      { enabled: false }
       calculator:     { enabled: false }
-      # 联网抓取：短缓存去重
-      http_fetch:     { ttl: "10m" }

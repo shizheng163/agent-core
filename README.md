@@ -44,7 +44,7 @@ Ctrl-C 中断在途回合，Ctrl-D 退出。
 ```
 cli.py                 终端 REPL（回合编排 + 流式渲染 + post-turn 钩子）
 llm/                   多 provider 客户端 / 适配器 / 计价 / key 池 / token 统计 / thinking
-tools/                 注册表 + skill 加载 + 长期记忆工具 + demo 工具(read_file/http_fetch/calculator)
+tools/                 注册表 + skill 加载 + 长期记忆工具 + demo 工具(read_file/calculator)
 prompt/assembly.py     双块 system 组装（块A 静态缓存 / 块B 动态）
 orchestrator/chat/     stream_turn 多轮引擎 / 会话存储 / 压缩 / 标题 / 摘要
 memory/memory_store.py 长期记忆库（candidate→confirmed 闸 + 三层注入）

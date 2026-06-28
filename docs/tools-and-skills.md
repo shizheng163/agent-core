@@ -33,7 +33,7 @@ async def calculator(expression: str) -> dict:
 
 - `get_openai_tools(names)`：按名字白名单返回 schema 列表，喂给 LLM（`tool_names=[]` = 无工具）。
 - `execute_tool(name, args_json)`：按名分发、解析 args、调函数、兜底异常。
-- CLI 默认工具集 = [chat_engine.py](../orchestrator/chat/chat_engine.py)`::DEFAULT_TOOL_NAMES`（list_skills/read_skill/save_memory/search_memory/read_file/http_fetch/calculator），可用 `--tools a,b,c` 覆盖；`resolve_tool_names` 过滤掉未注册名。
+- CLI 默认工具集 = [chat_engine.py](../orchestrator/chat/chat_engine.py)`::DEFAULT_TOOL_NAMES`（list_skills/read_skill/save_memory/search_memory/read_file/calculator），可用 `--tools a,b,c` 覆盖；`resolve_tool_names` 过滤掉未注册名。
 
 ### 可选缓存 / 快照 seam
 
