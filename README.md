@@ -22,11 +22,12 @@
 python -m pip install -r requirements.txt        # 需 Python ≥ 3.10
 
 # 1) 配 key 池（gitignore）
-cp config/anthropic.keys.yaml.example config/anthropic.keys.yaml
-$EDITOR config/anthropic.keys.yaml               # 填入 Anthropic API key
+cp config/deepseek.keys.yaml.example config/deepseek.keys.yaml
+$EDITOR config/deepseek.keys.yaml                # 填入 DeepSeek API key
 
 # 2)（可选）调 provider / 模型档：config/settings.dev.yaml + config/providers.yaml
-#    默认 provider=anthropic，模型档 fast/standard/heavy。模型 id 按你账号可用情况改。
+#    默认 provider=deepseek，模型档 fast/standard/heavy。另注册了 poe（claude/gpt/gemini）。
+#    切 provider：改 settings.dev.yaml::provider，或运行时 /provider poe（需配 poe.keys.yaml）。
 
 # 3) 开聊
 python cli.py                                    # 新会话

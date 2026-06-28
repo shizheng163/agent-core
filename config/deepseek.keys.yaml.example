@@ -1,0 +1,6 @@
+# 复制为 config/deepseek.keys.yaml（gitignore），填入你的 DeepSeek API key。
+# dev 环境默认 provider=deepseek，跑 cli.py 前必须有这个文件。
+# 可放多把 key 组成 key 池：跨进程 flock 轮询，同会话按 cache_pin_key 钉同一把。
+keys:
+  - { key: "sk-xxxxxxxxxxxxxxxx", alias: "agentcore-1" }
+  # - { key: "sk-yyyyyyyyyyyyyyyy", alias: "agentcore-2" }

@@ -1,10 +1,10 @@
-# dev 环境配置（独立完整，无 base 合并；所见即所得）
+# dev 环境配置（独立完整，无 base 合并；所见即所得）—— 默认环境
 #
 # 加载：--env dev 或 AGENTCORE_ENV=dev（默认）。
-# LLM 端点由下方 provider 决定（见 config/providers.yaml）；key 走 config/<provider>.keys.yaml。
+# provider 决定 base_url + key 池（见 config/providers.yaml）；key 走 config/deepseek.keys.yaml。
 
 # LLM provider（须在 config/providers.yaml 注册）→ 决定 base_url + key 池
-provider: anthropic
+provider: deepseek
 
 max_iterations: 12
 temperature: 0.4
@@ -15,16 +15,18 @@ log_level: "INFO"
 # ============================================================
 models:
   # 三档默认模型（模型 id 须在 providers.yaml 对应 provider 的 models 里）
-  fast: "claude-haiku-4-5"
-  standard: "claude-sonnet-4-6"
-  heavy: "claude-opus-4-8"
+  # deepseek 只有 pro / flash 两个模型：flash 便宜快、pro 强。
+  fast: "deepseek/deepseek-v4-flash"
+  standard: "deepseek/deepseek-v4-pro"
+  heavy: "deepseek/deepseek-v4-pro"
 
-  # 档位默认 thinking（dialect=auto：按模型名识别 claude→anthropic / gpt|o[1-9]→openai / 其他→none）
+  # 档位默认 thinking。dialect=auto：deepseek 名不含 claude/gpt → 推断为 none，
+  # 即不透传 thinking 参数（DeepSeek v4 思考由模型自决，reasoning_content 仍会被捕获）。
   thinking:
     dialect: "auto"
     fast: "off"
-    standard: "medium"
-    heavy: "high"
+    standard: "off"
+    heavy: "off"
     budget_low: 2000
     budget_medium: 12000
     budget_high: 24000
@@ -40,7 +42,7 @@ cache:
   enabled: true
   root: ".cache"
   strict: false
-  # 多轮对话 prompt 缓存升 1h（块B + 对话历史扛过问答间隔；tools/块A 本就 1h）。关掉 → 回 5min。
+  # 多轮对话 prompt 缓存升 1h（仅作用于 anthropic 路径；deepseek 走 openai 方言自动缓存，此项对其无副作用）。
   conversation_cache_1h: true
 
   prewarm:

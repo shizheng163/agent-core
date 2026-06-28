@@ -1,5 +1,0 @@
-# 复制为 config/anthropic.keys.yaml（gitignore），填入你的 Anthropic API key。
-# 可放多把 key 组成 key 池：跨进程 flock 轮询，同会话按 cache_pin_key 钉同一把（保缓存命中）。
-keys:
-  - { key: "sk-ant-xxxxxxxxxxxxxxxx", alias: "agentcore-1" }
-  # - { key: "sk-ant-yyyyyyyyyyyyyyyy", alias: "agentcore-2" }

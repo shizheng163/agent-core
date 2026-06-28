@@ -1,0 +1,4 @@
+# 复制为 config/poe.keys.yaml（gitignore），填入你的 Poe API key。
+# 用 poe provider（settings.<env>.yaml::provider: poe 或 CLI /provider poe）时需要。
+keys:
+  - { key: "xxxxxxxxxxxxxxxx", alias: "agentcore-1" }
