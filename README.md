@@ -6,6 +6,8 @@
 从 A 股盘前/盘中系统 **AlphaRadar** 的对话内核抽取剥离而来 —— 业务（股票域）已全部移除，
 留下与领域无关的内核，业务以 **skill + tool（+ 未来 MCP）可插拔**挂在外面。
 
+> 子系统详细文档见 **[docs/](docs/)**（[docs/README.md](docs/README.md) 是索引）；内核硬约束与连带步骤见 [CLAUDE.md](CLAUDE.md)。
+
 ## 能力
 - **多轮流式 ReAct**：LLM 流式输出 → 调工具 → 回灌结果 → 再来一轮，直到给出最终答案。
 - **工具调用**：`@register_tool` 注册，按白名单暴露给模型；外部 SDK 走 `asyncio.to_thread` 不阻塞。
@@ -50,6 +52,7 @@ config/                schemas + settings.<env>.yaml + providers.yaml + <provide
 ```
 
 ## 扩展
-- **加工具 / 加 skill / 改配置**：见 [CLAUDE.md](CLAUDE.md) 的连带步骤清单。
-- **接业务域**：给一组 skill（领域规则）+ 一组 tool（或 MCP）即可让内核跑起来；不给某些工具/skill 即「阉割」出半成品。
-- **采信闸 / 离线评测**（v1 未实现）：在 `cli.py::on_turn_complete(bundle)` 钩子上挂——对模型输出做可信度标记 / 采集评测样本，**不拦截**已展示输出。
+- **加工具 / 加 skill / 改配置**：见 [CLAUDE.md](CLAUDE.md) 连带步骤清单 + [docs/tools-and-skills.md](docs/tools-and-skills.md)。
+- **接业务域**：给一组 skill（领域规则）+ 一组 tool（或 MCP）即可让内核跑起来；不给某些工具/skill 即「阉割」出半成品。详见 [docs/extending.md](docs/extending.md)。
+- **采信闸 / 离线评测**（v1 未实现）：在 `cli.py::on_turn_complete(bundle)` 钩子上挂——对模型输出做可信度标记 / 采集评测样本，**不拦截**已展示输出。见 [docs/extending.md](docs/extending.md)。
+- **为什么多轮工具调用省 token**：见 [docs/prompt-caching.md](docs/prompt-caching.md)（内核最值钱的部分）。

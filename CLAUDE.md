@@ -37,18 +37,19 @@
 ## 采信闸 / 离线评测（v1 未实现，留接口）
 `cli.py::on_turn_complete(bundle)` 是 post-turn 钩子（默认 no-op）：未来在此对模型输出做可信度标记/评测样本采集，**不拦截**已展示输出。`bundle` 是 `stream_turn` 落盘的回合调试包（system/context/tool_calls/usage/cost）。
 
-## 文档地图（遇到 X → 读 Y）
-- 多轮对话循环 → `orchestrator/chat/chat_engine.py::stream_turn`
-- CLI 编排 → `cli.py`
-- 双块 prompt 组装 → `prompt/assembly.py`
-- 多 provider 客户端 / 路由 → `llm/client.py`；适配器 + 缓存 → `llm/{openai,anthropic}_adapter.py`
-- thinking / 消息装配 / 非流式 run_agent → `llm/thinking.py`
-- 工具注册/执行 → `tools/registry.py`；skill 加载 → `tools/skills.py`
-- 长期记忆 → `memory/memory_store.py` + `tools/memory.py`
-- 会话存储（meta/messages/turns）→ `orchestrator/chat/store.py`
-- token 计量 / 计价 → `llm/token_stats.py` / `llm/pricing.py`
-- provider/模型档/缓存配置 → `config/providers.yaml` / `config/settings.<env>.yaml` / `config/schemas.py`
-- key 池 → `llm/key_pool.py` + `config/<provider>.keys.yaml`
+## 文档地图（遇到 X → 读 docs 篇 + 源文件）
+子系统详细文档在 [docs/](docs/)（[docs/README.md](docs/README.md) 是索引）。速查：
+
+| 主题 | docs 篇 | 源文件 |
+|---|---|---|
+| 内核分层 + 一个回合的数据流 | [architecture](docs/architecture.md) | `orchestrator/chat/chat_engine.py::stream_turn`、`cli.py` |
+| 双块 + 多轮工具调用 cache control ⭐ | [prompt-caching](docs/prompt-caching.md) | `llm/anthropic_adapter.py`、`prompt/assembly.py`、`orchestrator/chat/compaction.py` |
+| 多 provider 客户端 / thinking / key 池 / 配置 | [llm-and-providers](docs/llm-and-providers.md) | `llm/{client,openai_adapter,anthropic_adapter,thinking,key_pool}.py`、`config/*` |
+| token 计量 / 计价 | [cost-and-tokens](docs/cost-and-tokens.md) | `llm/{token_stats,pricing}.py` |
+| 工具注册/执行 + skill 机制（加 tool/skill） | [tools-and-skills](docs/tools-and-skills.md) | `tools/{registry,skills,memory}.py`、`prompt/assembly.py` |
+| 长期记忆（维度/确认闸/三层注入） | [memory](docs/memory.md) | `memory/memory_store.py`、`tools/memory.py` |
+| 会话落盘（meta/messages/turns）/ 续接 | [sessions-and-storage](docs/sessions-and-storage.md) | `orchestrator/chat/store.py`、`cli.py` |
+| 接业务域 / 采信闸扩展点 / 非流式 run_agent | [extending](docs/extending.md) | `cli.py`、`llm/thinking.py`、`tools/registry.py` |
 
 ## 命令
 ```bash
