@@ -28,8 +28,9 @@ description: Use when making a user-visible change to agent-core (feature / beha
 1. 新建 `## [x.y.z] - YYYY-MM-DD`（日期用当天），把 `[Unreleased]` 的条目移进去；`[Unreleased]` 重新留空。
 2. **版本号按语义化版本定**：破坏性变更 → 升 MAJOR；向后兼容的新功能 → 升 MINOR；只是修复 → 升 PATCH。
 3. **同步 `pyproject.toml::version`**——两处版本号必须一致。
-4. 更新底部的版本链接（`[Unreleased]` 比较链接 + 新版本 tag 链接）。
-5. 打 git tag（如 `v1.0.0`）。
+4. 打 git tag（如 `v1.0.0`）。
+
+（本项目不维护 Keep a Changelog 底部的版本对比链接；如需可点击跳转，再按 `github.com/<org>/<repo>/compare|releases` 自行补。）
 
 ## 反例（别犯）
 - 改完代码不记 changelog → 下次发版漏掉、使用者不知道变了什么。

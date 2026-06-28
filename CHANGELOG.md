@@ -29,6 +29,3 @@
 - **demo 工具**：`calculator`（安全算术）、`read_file`（本地文本）。
 - **文档**：`docs/`（9 篇子系统文档）+ `CLAUDE.md`（内核硬约束）+ `README.md`。
 - **去关联门禁脚本**（`scripts/` 下）：git grep 跟踪文件，校验无领域/来源残留，可挂 CI / pre-commit。
-
-[Unreleased]: https://example.com/your-org/agent-core/compare/v1.0.0...HEAD
-[1.0.0]: https://example.com/your-org/agent-core/releases/tag/v1.0.0
