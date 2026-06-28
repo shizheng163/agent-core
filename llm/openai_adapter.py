@@ -1,6 +1,6 @@
 """OpenAI SDK 适配层。
 
-从 agents/base.py 搬迁过来，保持原行为不变：
+保持原行为不变（实现自早期版本搬迁）：
 - _client_base_url / _normalize_model_for_gateway：网关方言归一化
 - _call_llm_streaming：流式消费 → 拼成与非流式一致的 SimpleNamespace
 - _call_llm_with_retry：指数退避重试 + 400 thinking 字段自动剥离
@@ -96,7 +96,7 @@ def _flatten_image_content(kwargs: dict) -> dict:
     """把 messages 里的多模态块（image_url）拍平成纯文本，用于 400 降级重试。
 
     非视觉模型（如 deepseek）的 OpenAI-兼容接口不接受 image_url content part，
-    会 400（unknown variant image_url）。盘中助手定为「照发不拦截」，故这里在
+    会 400（unknown variant image_url）。对话助手定为「照发不拦截」，故这里在
     400 后把图片块换成文字占位（保留 text 块），让回合仍能完成、模型答文本。
     """
     msgs = kwargs.get("messages")
@@ -241,7 +241,7 @@ async def _call_llm_streaming(client: AsyncOpenAI, **kwargs):
     流中途异常（APIConnectionError / APIError / 502 等）直接抛出，
     由外层 _call_llm_with_retry 接住走重试逻辑 — fail-fast 是流式的核心收益。
 
-    注意：agents/_run_loop 里的 ReAct 循环禁止 stream=True + tool_names 非空
+    注意：thinking._run_loop 里的 ReAct 循环禁止 stream=True + tool_names 非空
     （ValueError 防呆，避免一次 tool_call 完成后还要继续循环——流式不便中断），
     但 judge 是一次性调用，没这个问题。
     """

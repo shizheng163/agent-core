@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """agent-core CLI：终端多轮对话内核。
 
-复刻 WebUI 后端的回合编排到终端：load_config → set_global_ctx → key 池 acquire →
+把一个对话回合的编排做到终端：load_config → set_global_ctx → key 池 acquire →
 build_llm_client → 组装双块 system → load 历史 → stream_turn → 逐事件流式渲染 →
 ChatStore 落盘 → footer 打 token/花费。支持多轮、工具调用、运行时 skill、长期记忆、
 provider/模型切换、会话续接。

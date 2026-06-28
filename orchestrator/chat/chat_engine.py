@@ -1,6 +1,6 @@
-"""盘中对话助手核心：流式多轮 ReAct 引擎。
+"""对话助手核心：流式多轮 ReAct 引擎。
 
-仅依赖 `LLMClient.stream()`（provider 无关）+ 工具注册表 + agents.base 的共享件，
+仅依赖 `LLMClient.stream()`（provider 无关）+ 工具注册表 + llm.thinking 的共享件，
 不直接 import 任何 LLM SDK。一次 stream_turn = 一个用户回合：
 
     LLM 流式 → (text/reasoning/tool_call 增量逐个 yield) → done 事件解析 tool_calls
@@ -11,8 +11,8 @@
 即便流式中途断连也保留已完成部分。消息均为 OpenAI message 形状（含 Anthropic
 thinking blocks 私有字段），可直接作为下一回合 history 喂回。
 
-并发：引擎本身无锁、纯函数式；进程级 ctx 竞态（set_global_ctx / tushare get_pro）
-由调用方（后端路由）用全局锁把整个回合串行化（单用户 MVP 足够）。
+并发：引擎本身无锁、纯函数式；进程级 ctx 竞态（set_global_ctx / 工具内共享资源）
+由调用方用全局锁把整个回合串行化（单用户够用）。
 """
 from __future__ import annotations
 
@@ -63,7 +63,7 @@ def resolve_tool_names(names: list[str] | None = None) -> list[str]:
         logger.warning("chat 工具名未注册，已跳过: %s", missing)
     return out
 
-# agents.base._build_thinking_kwargs 复用（按 model/dialect 构造 thinking 透传）
+# llm.thinking._build_thinking_kwargs 复用（按 model/dialect 构造 thinking 透传）
 try:  # 软依赖：缺失时退化为无思考
     from llm.thinking import _build_thinking_kwargs
 except Exception:  # pragma: no cover
@@ -84,8 +84,8 @@ def _result_preview(result: dict, limit: int = 160) -> str:
 def _flag_stale_year(result: Any, now_year: int) -> Any:
     """工具结果 data_date 年份 ≠ 当前年份时，注入显式 warning。
 
-    防御模型把日期参数年份写错（如当前 2026 却传 20250605，Tushare 静默返回去年数据）。
-    放在 chat 回路唯一汇聚点而非工具内：replay/eval/premarket 不走此处，故不会误报合法历史查询。
+    防御模型把日期参数年份写错（如当前 2026 却传 20250605，部分数据源会静默返回去年数据）。
+    放在对话回路唯一汇聚点而非工具内：其它入口不走此处，故不会误报合法历史查询。
     就地修改并返回同一 dict（无 data_date / 非 dict 则原样返回）。
     """
     if not isinstance(result, dict):
@@ -253,7 +253,7 @@ async def stream_turn(
             kwargs["tools"] = tools_param
             kwargs["tool_choice"] = "auto"
         kwargs.update(thinking_kwargs)
-        # 盘中 copilot 缓存 TTL 偏好（"1h"）：client.stream pop 后只喂 anthropic 路径。
+        # 对话 缓存 TTL 偏好（"1h"）：client.stream pop 后只喂 anthropic 路径。
         if cache_ttl:
             kwargs["cache_ttl"] = cache_ttl
 

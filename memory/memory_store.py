@@ -1,13 +1,13 @@
 """长期记忆库存储（文件式 JSON，持久跨天，无数据库）。
 
-对齐仓库既有 record 约定（chat_sessions / agent_results_v2 / evals_v2）：
+record 约定：
     memory_bank/records/<id>.json      单条记忆（Pydantic MemoryRecord）
     memory_bank/state/<session_id>.json  每会话「上次聚合」标记（增量聚合用）
 
-六个维度（dimension）：global（用户全局画像）/ stock（个股）/ sector（板块）/ tactic（操作方法）/
+六个维度（dimension）：global（用户全局画像）/ entity（某具体主体）/ topic（某领域话题）/ tactic（可复用方法）/
 calibration（AI 对用户的理解偏差，**读**——注入回去改善行为）/ error（AI 客观错误，**默认写不读**——
 title 写一行 lesson、content 写完整 case 给人调提示词；仅 pinned 的 error 才把 lesson 露进 L1 索引）。
-来源（source）：realtime（对话中 save_memory 落的候选）/ aggregation（聚合归纳）/ manual（前端手填）。
+来源（source）：realtime（对话中 save_memory 落的候选）/ aggregation（聚合归纳）/ manual（手填）。
 状态（status）：candidate（待确认）/ confirmed（已确认，可注入对话）。
 
 注入分三层（按需展开，避免上下文膨胀）：
@@ -15,9 +15,8 @@ title 写一行 lesson、content 写完整 case 给人调提示词；仅 pinned 
 - L1 索引（~200字预算）：其余 confirmed 的极短目录行 + pinned error 的 lesson 一行；模型据此决定是否 search。
 - L2 详情：search_memory 按需读全文（含 error 完整 case），同 read_skill 机制。
 
-stock 主键统一用 **6 位代码**（与 meta.stock_code / portfolio.code 全系统口径一致）：
-写入/查询两侧都过 normalize_subject 剖掉 .SZ/.SH/.BJ 后缀，避免「002475 vs 002475.SZ」割裂。
-读端扫 records/ 目录为真相源（单用户低量级，O(n) 全扫可接受，不再维护没人读的索引）。
+主键 subject 由 normalize_subject 归一（通用骨架仅去首尾空白；业务可扩展领域归一）。
+读端扫 records/ 目录为真相源（单用户低量级，O(n) 全扫可接受，不维护额外索引）。
 所有写盘走 .tmp→replace 原子替换。
 """
 from __future__ import annotations
@@ -84,14 +83,14 @@ def _now_iso() -> str:
 class MemoryRecord(BaseModel):
     """一条长期记忆。content 为 markdown 正文；subject 为该条所属主体。
 
-    subject 语义按 dimension 区分：stock→ts_code（如 002475.SZ）；sector→板块名；
-    tactic→操作方法名（可空）；global→空。subject_name 是人读名（个股名/板块名）。
+    subject 语义按 dimension 区分：entity→主体标识；topic→话题名；
+    tactic→方法名（可空）；global→空。subject_name 是人读名（可选）。
     """
 
     id: str
     dimension: str = "global"
-    subject: str = ""            # ts_code / 板块名 / 操作方法名；global 为空
-    subject_name: str = ""       # 人读名（个股名等）
+    subject: str = ""            # 主体标识 / 话题名 / 方法名；global 为空
+    subject_name: str = ""       # 人读名（可选）
     title: str = ""
     content: str = ""            # markdown 正文
     tags: list[str] = Field(default_factory=list)
@@ -154,7 +153,7 @@ class MemoryStore:
 
     # ---------- CRUD ----------
     def add(self, rec: MemoryRecord) -> MemoryRecord:
-        """写入一条记忆（个股 subject 归一成 6 位，kind 非法回退 rule）。"""
+        """写入一条记忆（subject 归一，kind 非法回退 rule）。"""
         rec.subject = normalize_subject(rec.subject)
         rec.kind = normalize_kind(rec.kind)
         self._atomic_write(
@@ -176,7 +175,7 @@ class MemoryStore:
             return None
 
     def update(self, memory_id: str, patch: dict) -> MemoryRecord | None:
-        """部分更新一条记忆（自动刷新 updated_at，个股 subject 归一）。"""
+        """部分更新一条记忆（自动刷新 updated_at，subject 归一）。"""
         rec = self.get(memory_id)
         if rec is None:
             return None
@@ -472,7 +471,7 @@ class MemoryStore:
     def consolidate_lock(self):
         """聚合独占锁（fcntl.flock 非阻塞）：串行化所有记忆聚合，跨进程生效。
 
-        盘中助手「整理记忆」按钮（webui 后端进程）与后台扫描脚本（独立子进程）都会跑
+        多个进程（前台「整理记忆」入口与后台扫描脚本）都可能跑
         consolidate_session（读 state → LLM 抽取 → 合并写入 → 推进 state）。无锁时两者并发
         会对同一增量重复抽取、并发新建同标题记忆造成重复。本锁把整段串行化；聚合低频、
         每次仅持锁数秒（且按会话粒度获取/释放，扫描循环不会长期独占而饿死按钮）。

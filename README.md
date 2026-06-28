@@ -3,7 +3,7 @@
 通用多轮对话 Agent 内核。一个终端里就能跑起来的「会聊天、会调工具、会按需读 skill、会记长期记忆」的 agent 骨架，
 多 provider（OpenAI / Anthropic）、自带 token 计量与花费估算、会话持久化。
 
-从 A 股盘前/盘中系统 **AlphaRadar** 的对话内核抽取剥离而来 —— 业务（股票域）已全部移除，
+脱胎自内部项目 **AlphaRadar** 的对话内核 —— 领域业务已全部移除，
 留下与领域无关的内核，业务以 **skill + tool（+ 未来 MCP）可插拔**挂在外面。
 
 > 子系统详细文档见 **[docs/](docs/)**（[docs/README.md](docs/README.md) 是索引）；内核硬约束与连带步骤见 [CLAUDE.md](CLAUDE.md)。

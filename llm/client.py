@@ -2,7 +2,7 @@
 
 设计要点：
 - 输出契约统一为 SimpleNamespace（与 openai SDK ChatCompletion 同构），下游
-  agents/base._run_loop / eval.judge / orchestrator.cache 无需感知底层 SDK
+  （ReAct 循环 / 工具层等）无需感知底层 SDK
 - 路由判别：dialect_override > _infer_dialect(model, base_url)；anthropic
   方言且 anthropic_client 已注入 → 走 anthropic_adapter，否则走 openai_adapter
 - 暴露 `base_url` 属性（指向 openai client 的 base_url）供 _build_thinking_kwargs
@@ -39,7 +39,7 @@ _HTTP_TIMEOUT = 300.0
 def _route_dialect(model: str, base_url: str | None) -> str:
     """路由判别：决定该次 LLM 调用走 anthropic_adapter 还是 openai_adapter。
 
-    与 agents.base._infer_dialect 类似但更聚焦：只关心 anthropic vs openai 两种结果，
+    与 thinking._infer_dialect 类似但更聚焦：只关心 anthropic vs openai 两种结果，
     不区分 openai / openrouter（openrouter 也走 openai adapter）。
 
     规则：
@@ -121,7 +121,7 @@ class LLMClient:
             or self._dialect_override
             or _route_dialect(kwargs.get("model", ""), self.base_url)
         )
-        # cache_ttl：anthropic 专用缓存 TTL 偏好（"1h" 盘中 copilot 用）。此处 pop 掉，
+        # cache_ttl：anthropic 专用缓存 TTL 偏好（"1h" 对话 用）。此处 pop 掉，
         # 仅显式喂 anthropic 路径；绝不进 openai adapter（会原样发给 SDK 报未知参数）。
         cache_ttl = kwargs.pop("cache_ttl", None)
 
@@ -210,7 +210,7 @@ def build_llm_client(
 
     v0.37：base_url 不再从 .env 读，改由 provider 决定。`provider` 缺省取
     `ctx.app.provider`；端点从 `config/providers.yaml` 解析（openai + anthropic）。
-    盘中 chat 可按会话传入不同 `provider` 实现运行时切换。
+    对话 可按会话传入不同 `provider` 实现运行时切换。
 
     API key 必须由调用方从 Key 池 `acquire(provider)` 后作为 `key_override` 注入；
     `key_override is None` 直接报错。

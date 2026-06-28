@@ -7,11 +7,11 @@
 
 **规范形态 = OpenAI 块**。各 provider 的方言转换由对应 adapter 负责：
 openai_adapter 恒等透传（规范即 OpenAI），anthropic_adapter 把 `image_url`
-转成 `{"type":"image","source":{"type":"base64",..}}`。任何调用方（盘中助手、
-盘前、将来其它）只需用本模块产出规范块即可获得视觉能力，无需感知底层是
+转成 `{"type":"image","source":{"type":"base64",..}}`。任何调用方（对话助手、
+将来其它）只需用本模块产出规范块即可获得视觉能力，无需感知底层是
 Anthropic / OpenAI / Gemini。
 
-纯标准库，无 SDK 依赖：webui 精简环境亦可安全导入。
+纯标准库，无 SDK 依赖：精简环境（未装 openai/anthropic）亦可安全导入。
 """
 from __future__ import annotations
 

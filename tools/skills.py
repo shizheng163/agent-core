@@ -81,7 +81,7 @@ def _sync_list() -> dict:
 def runtime_skill_catalog_lines() -> list[str]:
     """runtime skill 目录：每行 `- name：description`，注入系统提示让模型「知道有哪些 skill、何时该读」。
 
-    复用 `_sync_list()`（已 sorted、字节稳定）。读盘解析 frontmatter，调用方应缓存（见 shared_prompts）。
+    复用 `_sync_list()`（已 sorted、字节稳定）。读盘解析 frontmatter，调用方应缓存（见 prompt.assembly）。
     """
     return [
         f"- {s['name']}：{s['description']}"
@@ -106,7 +106,7 @@ def _sync_read(name: str) -> dict:
     except OSError as e:
         return fail(f"read_skill: 读取失败 {e}")
     if not _is_runtime(meta):
-        return fail(f"skill '{slug}' 非 runtime 技能(dev-time 专用),不对盘中助手开放")
+        return fail(f"skill '{slug}' 非 runtime 技能(dev-time 专用),不对运行时助手开放")
     return ok({"name": slug, "content": body}, source="skills")
 
 

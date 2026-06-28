@@ -1,7 +1,7 @@
 """Anthropic SDK 适配层。
 
 把 LLMClient.create() 的 OpenAI-风格 kwargs 转成 Anthropic Messages API 调用，
-再把响应转回 OpenAI-同构 SimpleNamespace，让 agents/base._run_loop 等下游
+再把响应转回 OpenAI-同构 SimpleNamespace，让下游 _run_loop 等
 完全无感知。
 
 核心动机：Poe 等代理在 OpenAI-compatible 路径上会丢 Claude 的 thinking 内容、
@@ -240,12 +240,12 @@ def _build_system_blocks(
     断点总数（system 块 + tools 占 1 + 末消息占 1 + 历史锚点占 1）≤ _MAX_CACHE_BREAKPOINTS。
     超出时只给靠前的块打（靠前 = 越稳定/越可共享，优先缓存）。挤占优先级：静态前缀 A > tools >
     末消息/锚点 > 动态块 B（先丢 B 的断点）。两种典型布局，恰好用满 4 个：
-    - 无锚点（盘前/短会话）：[块A, 块B] + tools + 末消息。
-    - 有锚点（盘中长会话，见 `_tag_anchor_message_cache`）：[块A] + tools + 锚点 + 末消息 ——
+    - 无锚点（短会话）：[块A, 块B] + tools + 末消息。
+    - 有锚点（长会话，见 `_tag_anchor_message_cache`）：[块A] + tools + 锚点 + 末消息 ——
       **块B 让出断点名额给历史锚点**；块B 本身仍被锚点那条前缀一起缓存（锚点在块B 之后），不亏。
 
     默认第一块（块A 静态前缀，跨会话恒定）用 1h TTL，其余块（块B 动态）用 5min。
-    `cache_ttl=="1h"`（盘中 copilot）时**所有**块都用 1h —— 配合 tools/锚点/末消息也 1h，全 1h
+    `cache_ttl=="1h"`（对话）时**所有**块都用 1h —— 配合 tools/锚点/末消息也 1h，全 1h
     无混排，满足「1h 须排在 5min 前」约束。
     """
     budget = (
@@ -299,7 +299,7 @@ def _tag_last_message_cache(
 ) -> None:
     """在最后一条消息上打 cache_control（增量多轮缓存：保住 turn 内多迭代重发前缀的命中）。
 
-    默认 5min；`cache_ttl=="1h"`（盘中 copilot）时打 1h，让整段对话前缀扛过盘中问盘间隔。
+    默认 5min；`cache_ttl=="1h"`（对话）时打 1h，让整段对话前缀扛过问答间隔。
     """
     cc = dict(_STATIC_CACHE_1H) if cache_ttl == "1h" else {"type": "ephemeral"}
     if anthropic_messages:
@@ -655,8 +655,8 @@ def _build_anthropic_req_kwargs(
     供非流式 call_anthropic 与流式 _stream_anthropic_events 共用，避免复制 max_tokens
     预算这段微妙逻辑（单一真相源）。
 
-    `cache_ttl="1h"`（盘中 copilot 专用）：把动态块B + 末消息的缓存 TTL 升到 1h，扛过盘中
-    问盘间隔；默认 None → 现状（块A 1h、块B/末消息 5min）。
+    `cache_ttl="1h"`（对话专用）：把动态块B + 末消息的缓存 TTL 升到 1h，扛过
+    问答间隔；默认 None → 现状（块A 1h、块B/末消息 5min）。
     """
     # --- 参数转换 ---
     model = _normalize_anthropic_model(kwargs.get("model", ""))
@@ -666,9 +666,9 @@ def _build_anthropic_req_kwargs(
     extra_body = kwargs.get("extra_body") or {}
 
     system_blocks, anthropic_messages = _convert_messages(messages_raw)
-    # 历史缓存锚点（盘中长会话）：给「稳定占位区末条」打断点，让整段稳定历史跨轮 0.1× 命中、
+    # 历史缓存锚点（长会话）：给「稳定占位区末条」打断点，让整段稳定历史跨轮 0.1× 命中、
     # 只重写 kept 窗+当前轮——根治 compaction 每轮突变令单一末消息断点整段 2× 重写。无标记则
-    # 返回 False（盘前/短会话走原布局）。**无条件调用**：它同时剥除私有 `_cache_anchor` 标记，
+    # 返回 False（短会话走原布局）。**无条件调用**：它同时剥除私有 `_cache_anchor` 标记，
     # 防止泄漏给 Anthropic API。
     has_anchor = _tag_anchor_message_cache(anthropic_messages, cache_ttl=cache_ttl)
     # 增量多轮缓存：有可复用对话前缀时（工具循环 iter≥2 / 多轮历史）给末消息打断点，

@@ -85,7 +85,7 @@ def _sync_search(
     dim = dimension if dimension in DIMENSIONS else None
     tag_list = _normalize_tags(tags) or None
     # 只返回**已确认且未归档**的记忆：候选(机器抽取未经人工确认)与回收站绝不能被助手当事实用，
-    # 否则人工确认闸形同虚设（候选只在 webui 记忆库可见、供人确认）。与块B 注入口径一致。
+    # 否则人工确认闸形同虚设（候选仅在记忆库管理侧可见、供人确认）。与块B 注入口径一致。
     recs = _STORE.search(
         keyword or "",
         dimension=dim,
@@ -198,7 +198,7 @@ async def save_memory(
                 "enum": list(DIMENSIONS),
                 "description": "限定维度，可选",
             },
-            "subject": {"type": "string", "description": "限定主体（个股代码/板块名），可选"},
+            "subject": {"type": "string", "description": "限定主体（主体标识/话题名），可选"},
             "tags": {
                 "type": "array",
                 "items": {"type": "string"},

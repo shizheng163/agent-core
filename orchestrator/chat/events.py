@@ -1,4 +1,4 @@
-"""盘中 ChatEngine 的对外事件（区别于 llm 层 StreamEvent）。
+"""ChatEngine 的对外事件（区别于 llm 层 StreamEvent）。
 
 ChatEngine.stream_turn 是异步生成器，逐个 yield 这些 dict；后端 chat 路由把它们
 序列化成 SSE 行推给前端。保持纯 dict 便于 json.dumps + 前端解析。

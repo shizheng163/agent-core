@@ -1,6 +1,6 @@
 """配置加载与校验：Pydantic schema + BaseSettings（通用骨架版）。
 
-约定（与 AlphaRadar 一致）：
+约定：
 - 用哪组配置由 AGENTCORE_ENV / --env 选 `config/settings.<env>.yaml` 决定（所见即所得，无 base 合并）。
 - LLM 端点由 `config/providers.yaml` + `settings.<env>.yaml::provider` 决定；
   API key 走 `config/<provider>.keys.yaml`（key 池，gitignore），不进 `.env`。

@@ -1,6 +1,6 @@
 """模型计价：从 config/providers.yaml 的 pricing 表估算一次调用的花费。
 
-仅供盘中 chat 展示「token 旁的预估金额」。输入/输出分开计价，
+仅供对话 展示「token 旁的预估金额」。输入/输出分开计价，
 同时给出美元与人民币（汇率取 providers.yaml::usd_to_rmb）。
 
 无新增缓存层：复用 config.schemas.load_providers 的 lru_cache。

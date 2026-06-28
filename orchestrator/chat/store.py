@@ -1,6 +1,6 @@
-"""盘中对话助手的会话/历史存储（文件式 JSONL，持久跨天）。
+"""对话会话/历史存储（文件式 JSONL，持久跨天）。
 
-对齐仓库既有 record=指针约定（agent_results_v2/_index.jsonl）：
+record=指针约定：
     chat_sessions/<session_id>/meta.json       会话元数据（Pydantic SessionMeta）
     chat_sessions/<session_id>/messages.jsonl   每行一条消息（OpenAI message 形状 + _ts）
     chat_sessions/_index.jsonl                  列表/排序薄索引（每行一条 SessionMeta 摘要）
@@ -78,10 +78,6 @@ class SessionMeta(BaseModel):
     provider: str = ""           # 会话级 LLM provider（空 → 用 ctx.app.provider）
     model: str = ""
     thinking: str = "low"        # 会话级思考强度：off/low/medium/high
-    stock_code: str = ""
-    stock_name: str = ""
-    sector: str = ""
-    report_id: str = ""          # 注入的盘前 report_id（可空 → 纯实时分析）
     cache_pin_key: str = ""      # key 池粘附键（空 → 回退用 id）。分叉会话写源会话 key 以复用缓存
     title: str = ""
     message_count: int = 0
@@ -146,27 +142,20 @@ class ChatStore:
         provider: str = "",
         model: str = "",
         thinking: str = "low",
-        stock_code: str = "",
-        stock_name: str = "",
-        sector: str = "",
-        report_id: str = "",
         title: str = "",
     ) -> SessionMeta:
         now = _now_iso()
-        sid = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:4]}_{stock_code or 'adhoc'}"
+        sid = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:4]}"
         meta = SessionMeta(
             id=sid, created_at=now, updated_at=now, env=env, provider=provider, model=model,
             thinking=thinking or "low",
-            stock_code=stock_code, stock_name=stock_name, sector=sector,
-            report_id=report_id,
-            title=title
-            or (f"{stock_name or stock_code}" if (stock_name or stock_code) else "自由对话"),
+            title=title or "新对话",
         )
         self._dir(sid).mkdir(parents=True, exist_ok=True)
         self._write_meta(meta)
         self._messages_path(sid).touch()
         self._append_index(meta)
-        logger.info("chat session created | id=%s stock=%s report_id=%s", sid, stock_code, report_id)
+        logger.info("chat session created | id=%s", sid)
         return meta
 
     def _write_meta(self, meta: SessionMeta) -> None:
@@ -241,15 +230,10 @@ class ChatStore:
         kept = raw[: cut + 1]
 
         now = _now_iso()
-        sid = (
-            f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:4]}_"
-            f"{src.stock_code or 'adhoc'}"
-        )
+        sid = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:4]}"
         meta = SessionMeta(
             id=sid, created_at=now, updated_at=now, env=src.env,
             provider=src.provider, model=src.model, thinking=src.thinking,
-            stock_code=src.stock_code, stock_name=src.stock_name, sector=src.sector,
-            report_id=src.report_id,
             cache_pin_key=src.cache_pin_key or src.id,
             title=f"{src.title}（分叉）",
             message_count=len(kept),

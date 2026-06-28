@@ -1,7 +1,7 @@
 [project]
 name = "agentcore"
 version = "0.1.0"
-description = "通用多轮对话 Agent 内核：流式多轮 ReAct + 工具 + 运行时 skill + 长期记忆 + 多 provider + token/账单。从 AlphaRadar 抽取。"
+description = "通用多轮对话 Agent 内核：流式多轮 ReAct + 工具 + 运行时 skill + 长期记忆 + 多 provider + token/账单。"
 requires-python = ">=3.10"
 dependencies = [
     "openai>=1.40.0",

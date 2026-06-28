@@ -6,10 +6,10 @@
 - 其他模型 → OpenAI SDK（保持现状）
 
 外部统一通过 `LLMClient` 调用，输出契约与 openai SDK 的 ChatCompletion 一致
-（SimpleNamespace 结构 + reasoning_content + tool_calls），下游 _run_loop /
-eval.judge / orchestrator.cache 等无需感知底层差异。
+（SimpleNamespace 结构 + reasoning_content + tool_calls），下游（ReAct 循环 /
+工具层等）无需感知底层差异。
 
-注：顶层符号采用 PEP 562 懒加载，避免 webui 等仅依赖 `llm.key_pool` 的精简
+注：顶层符号采用 PEP 562 懒加载，避免仅依赖 `llm.key_pool` 的精简
 环境（未装 openai/anthropic）触发 ImportError。
 """
 from __future__ import annotations

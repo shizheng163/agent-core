@@ -1,7 +1,7 @@
 # CLAUDE.md — agent-core
 
 通用多轮对话 Agent 内核：流式多轮 ReAct + 工具调用 + 运行时 skill + 长期记忆 + 多 provider + token/账单 + CLI。
-从 AlphaRadar 抽取剥离而来。技术栈：单进程 asyncio。业务以 **skill + tool（+ 未来 MCP）可插拔**挂在内核外。
+技术栈：单进程 asyncio。业务以 **skill + tool（+ 未来 MCP）可插拔**挂在内核外。
 
 ## 硬约束（别做 X，改用 Y）
 - 别 LangChain/LangGraph/CrewAI，业务也别直接 `from openai|anthropic import` → 走 `llm.LLMClient`

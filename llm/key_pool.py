@@ -1,13 +1,13 @@
-"""LLM Key 池（Phase 4 v2）：跨进程 flock 抢 key，按 provider 维度组织。
+"""LLM Key 池：跨进程 flock 抢 key，按 provider 维度组织。
 
 设计：
-- 配置文件按 provider 分：`config/<provider>.keys.yaml`（`poe`/`deepseek`/...）。
+- 配置文件按 provider 分：`config/<provider>.keys.yaml`（`anthropic`/`openai`/...）。
   文件名前缀即 provider，内容只需 `keys: [{key: ..., alias: ...}, ...]`。
 - provider 由 `settings.<env>.yaml::provider` 选定（base_url 从 `config/providers.yaml`
   解析）；`detect_provider(base_url)` 为旧路径保留，主链路不再使用。
-- pipeline 入口由 provider → `acquire(provider)` 抢一个 key；
+- 调用方由 provider → `acquire(provider)` 抢一个 key；
   全部被占用 → `KeyPoolExhausted`（**不排队**）。
-- 锁文件：`<lock_root>/alpharadar_key_<provider>_<alias_slug>.lock`
+- 锁文件：`<lock_root>/agentcore_key_<provider>_<alias_slug>.lock`
   跨 env（dev/prod）共用同一 provider 池，锁也共用。
 - 日志只 echo `alias`（业务别名）；key 本体永不出现。
 """
@@ -138,7 +138,7 @@ def load_pool(provider: str, *, config_dir: Path | None = None) -> list[KeyEntry
 
     YAML 结构：
         keys:
-          - {key: sk-xxx, alias: alpharadar-prod-1}
+          - {key: sk-xxx, alias: agentcore-1}
     """
     _validate_provider(provider)
     path = _config_path(provider, config_dir)
@@ -183,7 +183,7 @@ def load_pool(provider: str, *, config_dir: Path | None = None) -> list[KeyEntry
 def list_pool_sizes(*, config_dir: Path | None = None) -> dict[str, int]:
     """扫所有 `<provider>.keys.yaml` 返回 {provider: size}。文件错误静默跳过。
 
-    供 WebUI 启动时算总容量（max_workers = sum(sizes.values())）。
+    供启动时算总容量（如 max_workers = sum(sizes.values())）。
     """
     cdir = config_dir or _default_config_dir()
     result: dict[str, int] = {}
@@ -206,7 +206,7 @@ def list_pool_sizes(*, config_dir: Path | None = None) -> dict[str, int]:
 
 def _try_lock(entry: "KeyEntry", root: Path, provider: str) -> KeyLease | None:
     """尝试 flock 一个 entry：成功→KeyLease，被占/出错→None。"""
-    lock_path = root / f"alpharadar_key_{provider}_{_alias_slug(entry.alias)}.lock"
+    lock_path = root / f"agentcore_key_{provider}_{_alias_slug(entry.alias)}.lock"
     try:
         fd = os.open(str(lock_path), os.O_CREAT | os.O_RDWR, 0o644)
     except OSError as e:
@@ -262,13 +262,13 @@ def acquire(
 
     遍历 entries 顺序试 `flock(LOCK_EX | LOCK_NB)`：抢到→KeyLease，全失败→KeyPoolExhausted。
 
-    pin_key=<稳定标识>（盘中 chat/summary 用，**优先级高于 pin_first**）：把会话稳定映射到池里
+    pin_key=<稳定标识>（会话用 session 标识，**优先级高于 pin_first**）：把会话稳定映射到池里
     **一把固定 key**（`entries[_sticky_index(pin_key, n)]`）。同一会话跨轮恒定同 key 保缓存命中；
     不同会话经哈希**摊到多把 key**，各自缓存域互不打扰——避免「所有会话挤一把 key、并发时把彼此
     前缀挤出缓存」的冷写。选中 key 被占也不换（同 pin_first 回退语义）。
 
     pin_first=True：**永远返回 entries[0]，绝不换 key**（保留供无 session 标识的钉选场景）。
-    Anthropic 缓存按 key/org 作用域，换 key 就丢命中。两者都先试 flock（让并发 premarket 轮询跳过），
+    Anthropic 缓存按 key/org 作用域，换 key 就丢命中。两者都先试 flock（让并发调用轮询跳过），
     锁不到则无锁复用同一项（缓存命中优先于互斥，最多是限速风险、不破缓存）。
     """
     entries = load_pool(provider, config_dir=config_dir)

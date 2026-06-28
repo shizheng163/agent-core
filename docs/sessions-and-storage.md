@@ -25,7 +25,7 @@ chat_sessions/
 - `cache_pin_key`：key 池粘附键（空 → 回退用 id）。**续接/分叉写父会话的键以复用缓存**，见 [prompt-caching.md](prompt-caching.md)。
 - `title`：自动总结或默认名。
 - `message_count` + 累计计量 `total_prompt_tokens / total_completion_tokens / total_tokens / total_cache_read / total_cost_usd / total_cost_rmb`（每回合 `append_turn` 累加）。
-- 另有 `stock_code / stock_name / sector / report_id` 几个**可选空字段**：抽取时为最小化改写保留，CLI 不设。通用业务可无视，或当作「主体绑定」字段复用。
+- 需要「主体绑定」（把会话挂到某个对象/话题）时，业务可在 SessionMeta 自行加字段；内核不内置。
 
 ## 消息形状
 

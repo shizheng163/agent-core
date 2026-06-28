@@ -232,7 +232,7 @@ class AgentResult:
 def assemble_assistant_message(msg) -> dict:
     """LLM 响应 message → 可回传的 OpenAI assistant message dict（单一真相源）。
 
-    被 _run_loop（盘前 ReAct）与 orchestrator.intraday.chat_engine（盘中流式）共用，
+    被 _run_loop（ReAct）与 orchestrator.chat.chat_engine（对话流式）共用，
     保证 reasoning_content 回传与 Anthropic thinking blocks（含 signature）严格透传逻辑
     只有一处实现，避免改一处漏一处破坏多轮签名校验。
     """

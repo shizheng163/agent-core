@@ -27,9 +27,8 @@ class ToolSpec:
 _REGISTRY: dict[str, ToolSpec] = {}
 
 # ===== 全局 AppContext 单例 =====
-# pipeline 入口 (run_morning_call) 调 set_global_ctx(ctx) 注入，tool 内部用
-# get_global_ctx() 拿到当前 env 对应配置（含 tushare_token、模型等），避免 tool
-# 反复 load_config() 且与主进程 env 不一致。仿 set_tool_cache 模式。
+# 入口（CLI / 后端）启动时调 set_global_ctx(ctx) 注入，tool 内部用 get_global_ctx()
+# 拿到当前 env 对应配置（密钥、模型等），避免 tool 反复 load_config() 且与主进程 env 不一致。
 _GLOBAL_CTX: Any = None
 
 
@@ -56,11 +55,11 @@ def set_snapshot_writer(writer: Any) -> None:
 
 
 def get_global_ctx() -> Any:
-    """返回 pipeline 注入的 AppContext；未注入时抛错（提示调用方先 set 或显式传 ctx）。"""
+    """返回入口注入的 AppContext；未注入时抛错（提示调用方先 set）。"""
     if _GLOBAL_CTX is None:
         raise RuntimeError(
             "tools.registry.get_global_ctx(): 全局 ctx 未注入。"
-            "pipeline 应在 run_morning_call 入口调 set_global_ctx(ctx)；"
+            "入口（CLI / 后端）应在启动时调 set_global_ctx(ctx)；"
             "脚本/测试场景请手动调 set_global_ctx(load_config(env=...))。"
         )
     return _GLOBAL_CTX
@@ -101,13 +100,12 @@ def get_openai_tools(names: Optional[Iterable[str]] = None) -> list[dict]:
 async def execute_tool(name: str, args_json: str | dict) -> dict:
     """根据名字执行工具。args_json 可以是 JSON 字符串或已解析 dict。
 
-    若全局 ToolCache 单例（orchestrator.cache.set_tool_cache）已设置，则命中时
-    跳过实际调用，返回结果会附加 _cache_hit=True 标记。
+    若经 set_tool_cache(...) 注入了缓存（默认关），命中时跳过实际调用，
+    返回结果会附加 _cache_hit=True 标记。
 
-    若全局 SnapshotWriter（orchestrator.snapshot.set_snapshot_writer）已设置，
-    每次调用（含 ToolCache 命中）都会被记录到快照，用于后续回测。
-    agent 名字 / iteration 由 agents.base.current_agent_var 透传过来，
-    snapshot 端用于 manifest 追溯。
+    若经 set_snapshot_writer(...) 注入了快照记录器（默认关），每次调用
+    （含缓存命中）都会被记录，用于后续回放。agent 名字由 current_agent_var
+    （llm.thinking）透传，供快照追溯。
     """
     if name not in _REGISTRY:
         return {"error": f"unknown tool: {name}", "fallback": True, "data": None}
